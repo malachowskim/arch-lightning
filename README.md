@@ -3,4 +3,8 @@
 For now a hobby project :)
 
 TODO:
-- Basic control of static RGB lightning on Apex 9 TKL (reverse engineering **SteelSeries GG** app)
+- Basic control of static RGB lightning on Apex 9 TKL (reverse engineering **SteelSeries GG** app) – **Completed**
+- Basic project scaffolding for expandability later on – **Completed**
+- Add Razer DeathAdder V2 support
+- Add support for looping animations
+- Add reactive keys, if possible
