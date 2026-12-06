@@ -1,0 +1,41 @@
+cmake_minimum_required(VERSION 3.23)
+
+project(arch-lightning LANGUAGES CXX)
+
+find_package(hidapi REQUIRED)
+
+add_executable(arch-lightning)
+
+target_include_directories(arch-lightning
+        PRIVATE
+        src
+)
+
+target_sources(arch-lightning
+        PRIVATE
+        src/main.cpp
+        src/transport/hid_context.cpp
+        src/transport/hid_device.cpp
+        src/devices/registry.cpp
+        src/devices/steelseries_apex_9_tkl.cpp
+)
+
+target_link_libraries(arch-lightning
+        PRIVATE
+        hidapi::hidraw
+)
+
+target_compile_features(arch-lightning
+        PRIVATE
+        cxx_std_20
+)
+
+target_compile_options(arch-lightning
+        PRIVATE
+        -Wall -Wextra -Wpedantic
+)
+
+set_target_properties(arch-lightning
+        PROPERTIES
+        CXX_EXTENSIONS OFF
+)
