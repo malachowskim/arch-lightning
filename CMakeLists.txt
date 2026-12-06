@@ -39,3 +39,5 @@ set_target_properties(arch-lightning
         PROPERTIES
         CXX_EXTENSIONS OFF
 )
+
+install(TARGETS arch-lightning RUNTIME DESTINATION bin)
