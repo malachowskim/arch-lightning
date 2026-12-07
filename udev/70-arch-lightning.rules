@@ -1,0 +1,5 @@
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1038", ATTRS{idProduct}=="1634", ENV{APEX9_TKL}="1"
+SUBSYSTEM=="hidraw", ENV{APEX9_TKL}=="1", ATTRS{bInterfaceNumber}=="01", TAG+="uaccess"
+
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0084", ENV{DEATHADDER_V2}="1"
+SUBSYSTEM=="hidraw", ENV{DEATHADDER_V2}=="1", ATTRS{bInterfaceNumber}=="00", TAG+="uaccess"

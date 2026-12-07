@@ -21,6 +21,8 @@ namespace arch_lightning {
 
         void send_feature_report(std::span<const std::uint8_t> data);
 
+        void get_feature_report(std::span<std::uint8_t> buffer);
+
         void write(std::span<const std::uint8_t> data);
 
     private:
