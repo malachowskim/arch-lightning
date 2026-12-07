@@ -1,29 +1,49 @@
 #include <cstddef>
 #include <cstdlib>
+#include <exception>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <vector>
 
+#include "config/config.hpp"
 #include "core/color.hpp"
 #include "core/rgb_device.hpp"
 #include "devices/registry.hpp"
 #include "transport/hid_context.hpp"
 
 namespace {
-    std::optional<std::string_view> parse_device_filter(const std::vector<std::string_view>& args,
-                                                        std::size_t start_index) {
-        if (args.size() == start_index) {
-            return std::nullopt;
+    struct CliOptions {
+        std::optional<std::string_view> device_id;
+        std::optional<std::filesystem::path> config_path;
+        bool save = false;
+    };
+
+    CliOptions parse_options(const std::vector<std::string_view>& args, std::size_t start_index, bool allow_config,
+                             bool allow_save) {
+        CliOptions opts{};
+        for (std::size_t i = start_index; i < args.size(); i++) {
+            if (allow_save && args[i] == "--save") {
+                opts.save = true;
+            } else if (args[i] == "--device" || (allow_config && args[i] == "--config")) {
+                if (i + 1 >= args.size()) {
+                    throw std::invalid_argument("parse_options(): Missing value for flag: " + std::string(args[i]));
+                }
+                if (args[i] == "--device") {
+                    opts.device_id = args[++i];
+                } else {
+                    opts.config_path = std::filesystem::path(args[++i]);
+                }
+            } else {
+                throw std::invalid_argument("parse_options(): Unknown flag: " + std::string(args[i]));
+            }
         }
 
-        if (args.size() == start_index + 2 && args[start_index] == "--device") {
-            return args[start_index + 1];
-        }
-
-        throw std::invalid_argument("Invalid arguments. Expected: [--device <id>]");
+        return opts;
     }
 
     template <typename Fn>
@@ -36,12 +56,17 @@ namespace {
                 ++matched;
             }
         }
+
         if (matched == 0) {
             std::cerr << "No matching RGB devices found.\n";
             return EXIT_FAILURE;
         }
 
         return EXIT_SUCCESS;
+    }
+
+    arch_lightning::AppConfig load_or_empty_config(const std::filesystem::path& path) {
+        return std::filesystem::exists(path) ? arch_lightning::load_config(path) : arch_lightning::AppConfig{};
     }
 } // namespace
 
@@ -53,8 +78,9 @@ int main(int argc, char* argv[]) {
         if (args.empty()) {
             std::cerr << "Usage:\n"
                       << "  arch-lightning list\n"
-                      << "  arch-lightning set <RRGGBB> [--device <id>]\n"
-                      << "  arch-lightning reset [--device <id>]\n";
+                      << "  arch-lightning set <RRGGBB> [--device <id>] [--save]\n"
+                      << "  arch-lightning reset [--device <id>] [--save]\n"
+                      << "  arch-lightning apply [--config <path-to-config>] [--device <id>]\n";
             return EXIT_FAILURE;
         }
 
@@ -71,7 +97,7 @@ int main(int argc, char* argv[]) {
 
         if (cmd == "set") {
             if (args.size() < 2) {
-                std::cerr << "Missing color. Usage: arch-lightning set <RRGGBB> [--device <id>]\n";
+                std::cerr << "Missing color. Usage: arch-lightning set <RRGGBB> [--device <id>] [--save]\n";
                 return EXIT_FAILURE;
             }
 
@@ -81,15 +107,67 @@ int main(int argc, char* argv[]) {
                 return EXIT_FAILURE;
             }
 
-            const auto target_id = parse_device_filter(args, 2);
+            const auto opts = parse_options(args, 2, false, true);
+            std::optional<AppConfig> config;
+            if (opts.save) {
+                config = load_or_empty_config(default_config_path());
+            }
 
-            return apply_to_devices(devices, target_id, [&](RgbDevice& dev) { dev.set_color(*color); });
+            const int status = apply_to_devices(devices, opts.device_id, [&](RgbDevice& dev) {
+                dev.set_color(*color);
+                if (opts.save) {
+                    config->devices[std::string(dev.id())] = DeviceConfig{LightingMode::Solid, *color};
+                }
+            });
+
+            if (status == EXIT_SUCCESS && config.has_value()) {
+                save_config(default_config_path(), *config);
+            }
+
+            return status;
         }
 
         if (cmd == "reset") {
-            const auto target_id = parse_device_filter(args, 1);
+            const auto opts = parse_options(args, 1, false, true);
+            std::optional<AppConfig> config;
+            if (opts.save) {
+                config = load_or_empty_config(default_config_path());
+            }
 
-            return apply_to_devices(devices, target_id, [](RgbDevice& dev) { dev.reset(); });
+            const int status = apply_to_devices(devices, opts.device_id, [&](RgbDevice& dev) {
+                dev.reset();
+                if (opts.save) {
+                    config->devices[std::string(dev.id())] = DeviceConfig{LightingMode::Reset};
+                }
+            });
+
+            if (status == EXIT_SUCCESS && config.has_value()) {
+                save_config(default_config_path(), *config);
+            }
+
+            return status;
+        }
+
+        if (cmd == "apply") {
+            auto opts = parse_options(args, 1, true, false);
+
+            AppConfig config = load_config(opts.config_path.value_or(default_config_path()));
+            return apply_to_devices(devices, opts.device_id, [&](RgbDevice& dev) {
+                auto it = config.devices.find(std::string(dev.id()));
+                if (it != config.devices.end()) {
+                    const DeviceConfig& dev_config = it->second;
+                    switch (dev_config.mode) {
+                    case LightingMode::Solid:
+                        dev.set_color(dev_config.color);
+                        break;
+                    case LightingMode::Reset:
+                        dev.reset();
+                        break;
+                    }
+                } else {
+                    std::cerr << "Could not find device " << dev.id() << '\n';
+                }
+            });
         }
 
         std::cerr << "Unknown command: " << cmd << '\n';

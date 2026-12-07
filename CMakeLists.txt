@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.23)
 project(arch-lightning LANGUAGES CXX)
 
 find_package(hidapi REQUIRED)
+find_package(nlohmann_json REQUIRED)
 
 add_executable(arch-lightning)
 
@@ -18,11 +19,13 @@ target_sources(arch-lightning
         src/transport/hid_device.cpp
         src/devices/registry.cpp
         src/devices/steelseries_apex_9_tkl.cpp
+        src/config/config.cpp
 )
 
 target_link_libraries(arch-lightning
         PRIVATE
         hidapi::hidraw
+        nlohmann_json::nlohmann_json
 )
 
 target_compile_features(arch-lightning
