@@ -39,6 +39,12 @@ namespace arch_lightning {
         }
     }
 
+    void HidDevice::get_feature_report(std::span<std::uint8_t> buffer) {
+        if (hid_get_feature_report(handle_, buffer.data(), buffer.size()) < 0) {
+            throw std::runtime_error("hid_get_feature_report() failed: " + format_hid_error(handle_));
+        }
+    }
+
     void HidDevice::write(std::span<const std::uint8_t> data) {
         if (hid_write(handle_, data.data(), data.size()) < 0) {
             throw std::runtime_error("hid_write() failed: " + format_hid_error(handle_));
