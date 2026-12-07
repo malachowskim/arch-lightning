@@ -1,6 +1,13 @@
 #include "devices/steelseries_apex_9_tkl.hpp"
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
 #include <utility>
+
+#include "core/color.hpp"
+#include "transport/hid_device.hpp"
 
 namespace arch_lightning {
     namespace {

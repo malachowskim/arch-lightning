@@ -1,5 +1,8 @@
 #include "hid_device.hpp"
 
+#include <cstdint>
+#include <hidapi/hidapi.h>
+#include <span>
 #include <stdexcept>
 #include <utility>
 

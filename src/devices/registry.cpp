@@ -1,7 +1,10 @@
 #include "registry.hpp"
 
 #include <hidapi/hidapi.h>
+#include <memory>
+#include <vector>
 
+#include "core/rgb_device.hpp"
 #include "devices/steelseries_apex_9_tkl.hpp"
 #include "transport/hid_device.hpp"
 

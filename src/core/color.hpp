@@ -2,7 +2,9 @@
 
 #include <charconv>
 #include <cstdint>
+#include <format>
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace arch_lightning {
@@ -32,5 +34,7 @@ namespace arch_lightning {
 
             return std::nullopt;
         }
+
+        std::string to_hex() const { return std::format("#{:02X}{:02X}{:02X}", r, g, b); }
     };
 } // namespace arch_lightning
